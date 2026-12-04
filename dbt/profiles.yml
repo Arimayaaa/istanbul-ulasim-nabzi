@@ -1,0 +1,8 @@
+istanbul:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # Veritabanı dosyası OneDrive dışındaki veri klasöründe tutulur
+      path: "{{ env_var('IUN_DATA_DIR') }}/istanbul.duckdb"
+      threads: 4

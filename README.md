@@ -59,12 +59,44 @@ Analiz ve Evidence ile canlı web dashboard
   ve kullanılan kodlamayı manifest'e yazar. Bu yıllarda kolon sırası da farklı ve turnike kolonu yok.
 - **Ham veri değiştirilmez.** Tüm kolonlar metin olarak saklanır; tip dönüşümleri dbt'de yapılır (ELT).
 
+## Veri modeli (dbt + DuckDB)
+
+`dbt build` tüm modelleri kurar ve 44 veri testini çalıştırır (~30 saniye, ~104 milyon satır).
+
+```
+staging (view, ham Parquet üzerinde)        marts (tablo)
+  stg_rayli      ─┐                          dim_tarih        takvim + tatil + Ramazan + pandemi dönemi + günlük hava
+  stg_rayli_yas  ─┤                          dim_istasyon     istasyon, hat, sistem türü, ilçe, koordinat
+  stg_trafik     ─┼──────────────────▶       dim_bolge        trafik bölgeleri (geohash)
+  stg_hava       ─┤                          fct_rayli_gunluk        gün x istasyon
+  stg_tatil      ─┘                          fct_rayli_yas_gunluk    gün x istasyon x yaş grubu
+                                             fct_trafik_saatlik      şehir geneli, saat başına
+                                             fct_trafik_gunluk_bolge gün x bölge, zirve saat hızı
+                                             mart_sehir_gunluk       analizlerin ana tablosu: her gün tek satır
+```
+
+### Modellemede bulunan ve düzeltilen veri kalitesi sorunları
+
+| Sorun | Nasıl fark edildi | Çözüm |
+|---|---|---|
+| **Mart-Kasım 2022'de yolculuklar iki kez sayılmış** | 2022'nin toplamı 2023'ten %50 fazla çıktı; tekil yolcu / yolculuk oranı ~0,94'ten ~0,46'ya düşüyor | Oranı 0,7'nin altındaki günler (28.03-07.11.2022, 225 gün) işaretlenir; yolculuk, tekil yolcu sayısından normal oranla tahmin edilir. Ham değer ayrı kolonda saklanır |
+| **Koordinatlar Excel tarafından bozulmuş** (2023, 2025) | `289.343.888.888.889` ve `410.485` gibi değerler | `duzelt_koordinat` makrosu basamakları yeniden hizalar; testle tüm istasyonların İstanbul sınırında olduğu doğrulanır |
+| **Ayrıntı seviyesi yıla göre değişiyor** | 2021 ve 2024 turnike bazında, diğer yıllar istasyon bazında | Olgu tablosu gün x istasyon düzeyine toplanır |
+| **Hat ve istasyon adları tutarsız** | `M8 DUDULLU - BOSTANCI` / `M4-KADIKOY-TAVSANTEPE` | Hat kodu düzenli ifadeyle çıkarılır, istasyon için en güncel ad kullanılır |
+| **T3 tramvayında istasyon bilgisi yok** | İstasyon kodu boş | Hat düzeyinde tek kayıt (`T3-HAT`), toplamlar kaybolmaz |
+| **Yaş grubunda yazım hatası** | Hem `Unknown` hem `Unkown` | `Bilinmiyor` olarak birleştirilir |
+| **Gerçek dışı trafik hızları** | En yüksek ortalama hız 243 km/sa | 1-200 km/sa dışındaki ölçümler özetlere alınmaz |
+| **Trafik verisinde 1.913 eksik saat** (%4) | Saat serisini tamamlayan test (uyarı) | Raporlanır; en çok Ocak ve Aralık 2024'te |
+
 ## Çalıştırma
 
 ```bash
 python -m venv .venv
-.venv\Scripts\pip install -r requirements-ingest.txt
+.venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python scripts/ingest.py --list     # dosyaları listele
 .venv\Scripts\python scripts/ingest.py --all      # hepsini indir (kaldığı yerden devam eder)
 .venv\Scripts\python scripts/enrich.py            # hava durumu ve tatiller
+
+copy .env.example .env                            # IUN_DATA_DIR'i kendi klasörüne göre düzenle
+.venv\Scripts\dotenv run -- .venv\Scripts\dbt build   # modelleri kur ve testleri çalıştır
 ```

@@ -17,3 +17,12 @@ __pycache__/
 .idea/
 Thumbs.db
 desktop.ini
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+logs/
+*.duckdb
+*.duckdb.wal
+dbt/.user.yml

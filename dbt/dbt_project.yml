@@ -1,0 +1,14 @@
+name: istanbul_ulasim
+version: "1.0.0"
+profile: istanbul
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+models:
+  istanbul_ulasim:
+    staging:
+      +materialized: view   # Ham Parquet üzerinde ince bir katman, veri kopyalanmaz
+    marts:
+      +materialized: table  # Analiz ve dashboard için hazır tablolar

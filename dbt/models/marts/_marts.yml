@@ -1,0 +1,88 @@
+version: 2
+
+models:
+  - name: dim_tarih
+    description: Takvim boyutu (2020-2025); tatil, bayram, Ramazan, pandemi dönemi ve günlük hava durumu.
+    columns:
+      - name: tarih
+        data_tests: [unique, not_null]
+      - name: toplam_yagis_mm
+        description: Günlük toplam yağış (Open-Meteo); her gün için dolu olmalı.
+        data_tests: [not_null]
+      - name: pandemi_donemi
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['1 - Pandemi öncesi', '2 - Pandemi kısıtlamaları', '3 - Normalleşme sonrası']
+
+  - name: dim_istasyon
+    description: Raylı sistem istasyonları; en güncel ad, hat, ilçe ve düzeltilmiş koordinat.
+    columns:
+      - name: istasyon_kodu
+        data_tests: [unique, not_null]
+      - name: sistem_turu
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Metro', 'Tramvay', 'Füniküler', 'Teleferik', 'Marmaray / Banliyö', 'Tünel', 'Diğer']
+
+  - name: fct_rayli_gunluk
+    description: >
+      Gün x istasyon raylı sistem yolculuk ve yolcu sayıları (kaynaktaki ham değerler).
+      Dikkat: 28.03-07.11.2022 arasında yolculuk_sayisi kaynakta iki kez sayılmıştır;
+      düzeltilmiş şehir toplamı için mart_sehir_gunluk.rayli_yolculuk kullanılmalı.
+    columns:
+      - name: tarih
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_tarih')
+                field: tarih
+      - name: istasyon_kodu
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_istasyon')
+                field: istasyon_kodu
+
+  - name: fct_rayli_yas_gunluk
+    description: Gün x istasyon x yaş grubu raylı sistem kullanımı (2022-2025).
+    columns:
+      - name: istasyon_kodu
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_istasyon')
+                field: istasyon_kodu
+              config:
+                severity: warn   # yaş verisinde ana veride olmayan birkaç istasyon kodu olabilir
+
+  - name: dim_bolge
+    description: Trafik ölçüm bölgeleri (geohash).
+    columns:
+      - name: geohash
+        data_tests: [unique, not_null]
+
+  - name: fct_trafik_saatlik
+    description: Şehir geneli saatlik trafik (araç sayısı ve araç ağırlıklı ortalama hız).
+    columns:
+      - name: tarih_saat
+        data_tests: [unique, not_null]
+
+  - name: fct_trafik_gunluk_bolge
+    description: Gün x bölge trafik özeti, zirve saat hızı dahil.
+    columns:
+      - name: geohash
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_bolge')
+                field: geohash
+
+  - name: mart_sehir_gunluk
+    description: Analizlerin ana tablosu; her gün için raylı sistem, trafik, hava ve takvim bilgisi.
+    columns:
+      - name: tarih
+        data_tests: [unique, not_null]

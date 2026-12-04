@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: stg_rayli
+    description: Raylı sistem günlük yolcu verisi; tüm yıllar birleştirilmiş, koordinatlar düzeltilmiş.
+    columns:
+      - name: tarih
+        data_tests: [not_null]
+      - name: istasyon_kodu
+        data_tests: [not_null]
+      - name: hat_kodu
+        data_tests: [not_null]
+  - name: stg_rayli_yas
+    columns:
+      - name: yas_grubu
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['0-19', '20-30', '30-60', '60+', 'Bilinmiyor']
+  - name: stg_hava
+    columns:
+      - name: tarih_saat
+        data_tests: [unique, not_null]
+  - name: stg_tatil
+    columns:
+      - name: tarih
+        data_tests: [not_null]

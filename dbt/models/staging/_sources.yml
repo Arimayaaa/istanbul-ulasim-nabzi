@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      scripts/ingest.py ve scripts/enrich.py ile indirilen ham Parquet dosyaları.
+      Tüm kolonlar metin olarak saklanır; tip dönüşümleri staging katmanında yapılır.
+    meta:
+      # DuckDB Parquet dosyalarını doğrudan okur, veritabanına yüklemeye gerek yok.
+      # union_by_name: yıllara göre kolon sırası ve kolon seti farklı.
+      external_location: "read_parquet('{{ env_var('IUN_DATA_DIR') }}/raw_parquet/{name}/*.parquet', union_by_name=true)"
+    tables:
+      - name: rayli
+        description: Raylı sistemler istasyon bazlı günlük yolcu ve yolculuk sayıları (İBB, 2021-2025)
+      - name: rayli_yas
+        description: Yaş grubuna göre raylı sistemler istasyon bazlı günlük yolcu sayıları (İBB, 2022-2025)
+      - name: trafik
+        description: Saatlik trafik yoğunluğu, geohash bölgesi bazında hız ve araç sayısı (İBB, 2020-01 - 2025-01)
+      - name: hava
+        description: İstanbul saatlik hava durumu (Open-Meteo, ERA5)
+      - name: tatil
+        description: Türkiye resmi tatilleri (Python holidays paketi)
