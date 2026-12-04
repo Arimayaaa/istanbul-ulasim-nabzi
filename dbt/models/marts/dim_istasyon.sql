@@ -7,13 +7,12 @@ select
     arg_max(hat_kodu, tarih)                            as hat_kodu,
     arg_max(hat_adi, tarih)                             as hat_adi,
     case
-        when arg_max(hat_kodu, tarih) like 'M%'  then 'Metro'
-        when arg_max(hat_kodu, tarih) like 'T%' and arg_max(hat_kodu, tarih) not like 'TF%'
-                                                 and arg_max(hat_kodu, tarih) <> 'TCDD' then 'Tramvay'
-        when arg_max(hat_kodu, tarih) like 'F%'  then 'Füniküler'
-        when arg_max(hat_kodu, tarih) like 'TF%' then 'Teleferik'
-        when arg_max(hat_kodu, tarih) = 'TCDD'   then 'Marmaray / Banliyö'
+        when arg_max(hat_kodu, tarih) in ('B1', 'SKZ') then 'Marmaray / Banliyö'
         when arg_max(hat_kodu, tarih) = 'IETT'   then 'Tünel'
+        when arg_max(hat_kodu, tarih) like 'TF%' then 'Teleferik'
+        when arg_max(hat_kodu, tarih) like 'M%'  then 'Metro'
+        when arg_max(hat_kodu, tarih) like 'T%'  then 'Tramvay'
+        when arg_max(hat_kodu, tarih) like 'F%'  then 'Füniküler'
         else 'Diğer'
     end                                                 as sistem_turu,
     mode(ilce)                                          as ilce,

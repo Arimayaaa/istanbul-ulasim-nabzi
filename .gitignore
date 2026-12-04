@@ -26,3 +26,9 @@ logs/
 *.duckdb
 *.duckdb.wal
 dbt/.user.yml
+
+# Yerel araç ayarları
+.claude/
+
+# Dashboard için özet veri (küçük, yayınlanır)
+!site/data/

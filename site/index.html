@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İstanbul'un Nabzı</title>
+<meta name="description" content="İstanbul raylı sistem ve trafik verisinin (104 milyon satır) hava durumu, pandemi, bayram ve Ramazan etkileriyle analizi.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.6.0/echarts.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11,11,11,0.10);
+  --s1: #257de0;  /* mavi */
+  --s2: #f47230;  /* turuncu */
+  --s3: #00b894;  /* camgöbeği */
+  --other: #9a9a9a;
+  --seq-lo: #cce3fd;
+  --seq-hi: #0e3d7e;
+  --accent-bg: #eef5fd;
+  --warn-bg: #fff6e5;
+  --warn-ink: #7a4b00;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --other: #6f6f6f;
+    --seq-lo: #1b2a3d; --seq-hi: #84b9f3;
+    --accent-bg: #142233; --warn-bg: #2b2210; --warn-ink: #f2c46b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --other: #6f6f6f;
+  --seq-lo: #1b2a3d; --seq-hi: #84b9f3;
+  --accent-bg: #142233; --warn-bg: #2b2210; --warn-ink: #f2c46b;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+a { color: var(--s1); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+header.hero { padding-top: 48px; padding-bottom: 24px; }
+.eyebrow { color: var(--ink-2); font-size: 14px; letter-spacing: .02em; margin: 0 0 8px; }
+h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -0.01em; }
+.lede { font-size: 18px; color: var(--ink-2); max-width: 760px; margin: 0; }
+.links { margin-top: 16px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 15px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 28px 0 8px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+.kpi .v { font-size: 30px; font-weight: 650; line-height: 1.1; }
+.kpi .l { color: var(--ink-2); font-size: 14px; margin-top: 4px; }
+nav.toc { position: sticky; top: 0; z-index: 1000; background: var(--page); border-bottom: 1px solid var(--border); }
+nav.toc .wrap { display: flex; gap: 4px; overflow-x: auto; padding-top: 8px; padding-bottom: 8px; scrollbar-width: none; }
+nav.toc a { white-space: nowrap; text-decoration: none; color: var(--ink-2); font-size: 14px; padding: 6px 10px; border-radius: 8px; }
+nav.toc a:hover { background: var(--surface); color: var(--ink); }
+section { padding: 40px 0 8px; scroll-margin-top: 52px; }
+h2 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.005em; }
+.sub { color: var(--ink-2); margin: 0 0 20px; max-width: 780px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px 10px; min-width: 0; }
+.card h3 { font-size: 16px; margin: 0 0 2px; }
+.card .note { color: var(--ink-2); font-size: 13.5px; margin: 0 0 8px; }
+.chart { width: 100%; height: 320px; }
+.chart.tall { height: 380px; }
+.insight { background: var(--accent-bg); border-radius: 10px; padding: 12px 14px; margin: 16px 0 0; font-size: 15px; }
+.insight b { font-weight: 650; }
+.warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin: 12px 0 0; }
+#map { height: 520px; border-radius: 10px; z-index: 0; }
+.seg { display: inline-flex; background: var(--page); border: 1px solid var(--border); border-radius: 10px; padding: 3px; margin-bottom: 12px; flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--ink-2); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--border); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13.5px; color: var(--ink-2); margin: 10px 0 6px; align-items: center; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.legend .ramp { width: 120px; height: 10px; border-radius: 3px; display: inline-block; margin: 0 6px; vertical-align: -1px; }
+.dq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.dq .card { padding: 16px 18px; }
+.dq h3 { font-size: 15.5px; }
+.dq p { margin: 6px 0 0; font-size: 14.5px; color: var(--ink-2); }
+.dq .fix { color: var(--ink); }
+.pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.step { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.step .n { color: var(--s1); font-weight: 650; font-size: 13px; }
+.step h3 { font-size: 15.5px; margin: 2px 0 4px; }
+.step p { margin: 0; font-size: 14px; color: var(--ink-2); }
+footer { color: var(--ink-2); font-size: 14px; padding: 40px 0 56px; border-top: 1px solid var(--border); margin-top: 48px; }
+details.table-view { margin-top: 6px; font-size: 13.5px; }
+details.table-view summary { cursor: pointer; color: var(--ink-2); }
+details.table-view table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+details.table-view td, details.table-view th { padding: 3px 10px 3px 0; text-align: left; border-bottom: 1px solid var(--grid); }
+@media (max-width: 560px) {
+  .chart { height: 280px; } .chart.tall { height: 340px; } #map { height: 420px; }
+  .kpi .v { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+
+<header class="wrap hero">
+  <p class="eyebrow">Uçtan uca veri projesi · İBB Açık Veri</p>
+  <h1>İstanbul'un Nabzı</h1>
+  <p class="lede">Raylı sistem yolcu verisi ve saatlik trafik ölçümleri; hava durumu, tatiller ve pandemi ile birleştirildi.
+  Yağmur, iftar saati ya da bayram şehrin hareketini nasıl değiştiriyor?</p>
+  <div class="links">
+    <a href="https://github.com/Arimayaaa/istanbul-ulasim-nabzi">Kaynak kod (GitHub)</a>
+    <a href="https://github.com/Arimayaaa/istanbul-ulasim-nabzi/blob/main/docs/analiz_bulgulari.md">Ayrıntılı bulgu raporu</a>
+    <a href="#veri-kalitesi">Veri kalitesi notları</a>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</header>
+
+<nav class="toc" aria-label="Bölümler"><div class="wrap">
+  <a href="#nabiz">Şehrin nabzı</a>
+  <a href="#hava">Hava durumu</a>
+  <a href="#ramazan">Ramazan ve bayram</a>
+  <a href="#saatler">Sıkışık saatler</a>
+  <a href="#harita">Harita</a>
+  <a href="#hatlar">Hatlar</a>
+  <a href="#yas">Yaş grupları</a>
+  <a href="#veri-kalitesi">Veri kalitesi</a>
+  <a href="#yontem">Yöntem</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="nabiz">
+  <h2>Şehrin nabzı: 2020-2025</h2>
+  <p class="sub">7 günlük hareketli ortalama. Raylı sistem verisi 2021'de, trafik verisi 2020'de başlıyor; trafik verisi Ocak 2025'te bitiyor.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Raylı sistem yolculuğu (milyon/gün)</h3>
+      <p class="note">Taralı alan: kaynakta çift sayılan dönem, düzeltilmiş değer gösteriliyor.</p>
+      <div class="chart" id="c-rayli"></div>
+    </div>
+    <div class="card">
+      <h3>Trafikte ortalama hız (km/sa)</h3>
+      <p class="note">Taralı alan: pandemi kısıtlamaları (Mart 2020 – Haziran 2021).</p>
+      <div class="chart" id="c-hiz"></div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <h3>Raylı sistemin toparlanması</h3>
+      <p class="note">İş günü ortalaması, 2024'ün aynı ayı = 100</p>
+      <div class="chart" id="c-pandemi-rayli"></div>
+    </div>
+    <div class="card">
+      <h3>Pandemide trafik akışı</h3>
+      <p class="note">İş günü zirve saat (07-09, 17-19) hızı, km/sa</p>
+      <div class="chart" id="c-pandemi-trafik"></div>
+    </div>
+  </div>
+  <p class="insight"><b>Trafik pandemi şokundan 2-3 ayda toparlandı, raylı sistem ise ~1,5 yılda.</b>
+  Nisan 2020'de zirve saat hızı 46'dan 60 km/sa'ye çıktı; Mayıs 2021 tam kapanmasında raylı sistem 2024 seviyesinin %29'una indi.</p>
+</section>
+
+<section id="hava">
+  <h2>Yağmur yağınca ne oluyor?</h2>
+  <p class="sub">Her iş günü, <b>aynı ayın kuru iş günleri</b> ortalamasıyla karşılaştırıldı. Böylece mevsim etkisi sonuca karışmadı.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Hava tipine göre değişim (%)</h3>
+      <p class="note">Aynı ayın kuru iş günlerine göre</p>
+      <div class="chart" id="c-hava"></div>
+    </div>
+    <div class="card">
+      <h3>Yağış arttıkça zirve saat hızı düşüyor</h3>
+      <p class="note">Ay ortalamasına göre zirve saat hızı farkı (%), karsız iş günleri</p>
+      <div class="chart" id="c-doz"></div>
+    </div>
+  </div>
+  <p class="insight"><b>İnsanlar yağmurda metroya kaymıyor.</b> Çok yağışlı günlerde raylı sistem %4 azalıyor, trafik %3,7 yavaşlıyor.
+  Karlı günlerde ise raylı sistem kullanımı %14 düşüyor: şehir toptan yavaşlıyor.</p>
+</section>
+
+<section id="ramazan">
+  <h2>İftar saati ve bayramlar</h2>
+  <p class="sub">Ramazan'daki iş günleri, Ramazan'dan önceki ve bayramdan sonraki 30 günle karşılaştırıldı (2021-2024).</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Saatlik trafik hızı (km/sa)</h3>
+      <p class="note">Ramazan ve çevresindeki iş günleri</p>
+      <div class="chart" id="c-ramazan"></div>
+    </div>
+    <div class="card">
+      <h3>Trafikteki araç sayısı farkı (%)</h3>
+      <p class="note">Ramazan'da, çevredeki günlere göre, saat saat</p>
+      <div class="chart" id="c-ramazan-arac"></div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <h3>Gün tipine göre raylı sistem (milyon/gün)</h3>
+      <p class="note">2023-2024 ortalaması</p>
+      <div class="chart" id="c-guntipi"></div>
+    </div>
+    <div class="card">
+      <h3>Gün tipine göre trafik hızı (km/sa)</h3>
+      <p class="note">2023-2024 ortalaması</p>
+      <div class="chart" id="c-guntipi-hiz"></div>
+    </div>
+  </div>
+  <p class="insight"><b>İftar saatinde (20:00) trafikteki araç sayısı %23 azalıyor</b>, hız 55'ten 62 km/sa'ye çıkıyor.
+  Dini bayramlarda trafik iş gününe göre %38 azalıyor.</p>
+</section>
+
+<section id="saatler">
+  <h2>Trafik ne zaman sıkışıyor?</h2>
+  <p class="sub">Haftanın günü ve saatine göre ortalama hız (2023-2024, resmi tatiller hariç). Koyu renk = daha yavaş.</p>
+  <div class="card">
+    <div class="chart tall" id="c-isi"></div>
+  </div>
+  <p class="insight"><b>Haftanın en sıkışık 5 saatinin beşi de hafta içi 18:00.</b> En yavaşı Çarşamba 18:00 (43,4 km/sa).
+  Akşam zirvesi her gün sabah zirvesinden daha yoğun.</p>
+</section>
+
+<section id="harita">
+  <h2>Harita</h2>
+  <p class="sub">Raylı sistem istasyonlarının yoğunluğu ve trafiğin zirve saatlerde en yavaş aktığı bölgeler.</p>
+  <div class="card">
+    <div class="seg" role="group" aria-label="Harita katmanı">
+      <button type="button" data-layer="istasyon" aria-pressed="true">Raylı sistem istasyonları (2025)</button>
+      <button type="button" data-layer="trafik" aria-pressed="false">Zirve saat trafik hızı (2024)</button>
+    </div>
+    <div id="map" role="img" aria-label="İstanbul haritası"></div>
+    <div class="legend" id="map-legend"></div>
+  </div>
+  <p class="insight"><b>Zirve saatte en yavaş 10 bölgenin 7'si Bağcılar çevresinde</b> (İlkyuva, Yıldıztepe, Bağcılar Meydan): ortalama 15-16 km/sa.
+  En yoğun istasyon günde 51.800 yolculukla Yenikapı (Marmaray).</p>
+</section>
+
+<section id="hatlar">
+  <h2>Hangi hatlar büyüyor?</h2>
+  <p class="sub">Yıllık yolculuk, milyon. 2022-2023 kaynak dosyalarında M8, M9, M11 ve F4 hatları yok; bu hatların 2023 değeri boş görünür. B1 = Marmaray.</p>
+  <div class="card">
+    <div class="chart tall" id="c-hatlar"></div>
+  </div>
+  <p class="insight"><b>Aynı hatlar karşılaştırıldığında 2023 → 2025: Marmaray %+6, metro %+4, tramvay %−4.</b>
+  Bakırköy uzatmasıyla M3 iki katına çıktı (%+104).</p>
+</section>
+
+<section id="yas">
+  <h2>Kim, nereye gidiyor?</h2>
+  <p class="sub">Yaş bilgisi yalnızca kişiselleştirilmiş İstanbulkart'larda var; "bilinmiyor" grubu dahil edilmedi.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Sistem türüne göre yaş dağılımı (2025, %)</h3>
+      <p class="note">Her çubuk %100</p>
+      <div class="chart" id="c-yas"></div>
+    </div>
+    <div class="card">
+      <h3>Okul etkisi: 0-19 yaş payı (%)</h3>
+      <p class="note">Aylara göre, iş günleri, 2023-2025</p>
+      <div class="chart" id="c-okul"></div>
+    </div>
+  </div>
+  <p class="insight"><b>Füniküler, teleferik ve tarihi Tünel yolcularının %43-46'sı 60 yaş üstü</b>; metroda bu oran %14.
+  Okullar açılınca 0-19 yaş grubunun payı %8'den %13'e çıkıyor.</p>
+</section>
+
+<section id="veri-kalitesi">
+  <h2>Veri kalitesi: bulunan ve düzeltilen sorunlar</h2>
+  <p class="sub">Analizden önce ham veride bulunan sorunlar. Her biri dbt modelinde düzeltildi ya da bir testle izleniyor.</p>
+  <div class="dq">
+    <div class="card"><h3>2022'de yolculuklar iki kez sayılmış</h3>
+      <p>28.03 – 07.11.2022 arasında tekil yolcu / yolculuk oranı 0,94'ten 0,46'ya düşüyor.</p>
+      <p class="fix">Bu günler otomatik işaretlendi; yolculuk, tekil yolcu sayısından tahmin edildi.</p></div>
+    <div class="card"><h3>Kaynakta eksik ve birleştirilmiş hatlar</h3>
+      <p>2022-2023 dosyalarında M8, M9, M11 ve F4 yok; "TCDD" adı altında Marmaray, Havalimanı metrosu ve Sirkeci-Kazlıçeşme birleşik.
+      Düzeltilmeden bakılınca metro ve Marmaray %13 büyümüş görünüyordu.</p>
+      <p class="fix">TCDD hatları ayrıldı; büyüme yalnızca iki yılda da verisi olan hatlarla hesaplandı.</p></div>
+    <div class="card"><h3>Trafik "araç sayısı" bir örneklem</h3>
+      <p>Şubat 2024'te bölge başına araç sayısı ~70'ten ~120'ye sıçrıyor; ölçülen bölge sayısı sabit.</p>
+      <p class="fix">Yıllar arası karşılaştırmada hız kullanıldı.</p></div>
+    <div class="card"><h3>Excel'in bozduğu koordinatlar</h3>
+      <p><code>28.9343888</code> → <code>289.343.888.888.889</code> ve <code>41.0485</code> → <code>410.485</code>.</p>
+      <p class="fix">Bir makro basamakları yeniden hizalıyor; bir test tüm istasyonların İstanbul'da olduğunu doğruluyor.</p></div>
+    <div class="card"><h3>Farklı karakter kodlamaları</h3>
+      <p>2022-2023 dosyaları Windows-1254 ile kaydedilmiş ("Beyoğlu"daki "ğ" tek bayt).</p>
+      <p class="fix">İndirme scripti kodlamayı tespit edip UTF-8'e çeviriyor.</p></div>
+    <div class="card"><h3>İndirme engelleri</h3>
+      <p>İBB sunucusu bağlantıyı ~95 saniyede kesiyor ve yurt dışı bağlantıları engelliyor.</p>
+      <p class="fix">Boyut kontrolü ve tekrar denemeli, kaldığı yerden devam eden yerel indirme.</p></div>
+  </div>
+</section>
+
+<section id="yontem">
+  <h2>Yöntem</h2>
+  <p class="sub">Bütün hat açık kaynak ve tek komutla yeniden üretilebilir.</p>
+  <div class="pipeline">
+    <div class="step"><div class="n">1 · Toplama</div><h3>Python</h3><p>71 CSV (~7,4 GB) indirilir, doğrulanır, Parquet'e çevrilir (~0,7 GB). Hava durumu: Open-Meteo.</p></div>
+    <div class="step"><div class="n">2 · Modelleme</div><h3>dbt + DuckDB</h3><p>Staging, yıldız şema, 44 veri testi. ~104 milyon satır 30 saniyede işlenir.</p></div>
+    <div class="step"><div class="n">3 · Analiz</div><h3>SQL</h3><p>Mevsimden arındırılmış karşılaştırmalar, aynı kapsamla büyüme hesapları.</p></div>
+    <div class="step"><div class="n">4 · Yayın</div><h3>Statik site</h3><p>Özet veri JSON'a aktarılır; ECharts ve Leaflet ile çizilir, GitHub Pages'te yayınlanır.</p></div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  Veri: <a href="https://data.ibb.gov.tr">İBB Açık Veri Portalı</a> (İBB Açık Veri Lisansı) ·
+  Hava durumu: <a href="https://open-meteo.com">Open-Meteo</a> ·
+  Harita: © OpenStreetMap katkıcıları ·
+  <span id="olusturulma"></span>
+</div></footer>
+
+<script>
+(async function () {
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const nf = new Intl.NumberFormat('tr-TR');
+  const nf1 = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + nf1.format(Math.abs(v)) + '%';
+
+  let d;
+  try {
+    d = await (await fetch('data/dashboard.json')).json();
+  } catch (e) {
+    document.querySelector('main').insertAdjacentHTML('afterbegin', '<p class="warn">Veri yüklenemedi. Sayfayı bir web sunucusu üzerinden açın.</p>');
+    return;
+  }
+
+  // ---- KPI kutuları
+  const k = d.kpi;
+  const toplam = k.trafik_satir + k.rayli_satir + k.rayli_yas_satir;
+  document.getElementById('kpis').innerHTML = [
+    [Math.round(toplam / 1e6) + ' milyon', 'satır veri işlendi'],
+    [nf1.format(k.rayli_2025_milyon / 1000) + ' milyar', 'raylı sistem yolculuğu (2025)'],
+    [nf.format(k.bolge), 'trafik ölçüm bölgesi'],
+    [nf.format(k.hat), 'raylı sistem hattı'],
+  ].map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  document.getElementById('olusturulma').textContent = 'Güncelleme: ' + d.olusturulma.slice(0, 10);
+
+  // ---- Ortak grafik ayarları
+  const charts = [];
+  function base() {
+    return {
+      animationDuration: 500,
+      textStyle: { fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif', color: css('--ink-2') },
+      grid: { left: 8, right: 16, top: 28, bottom: 8, containLabel: true },
+      tooltip: {
+        trigger: 'axis', backgroundColor: css('--surface'), borderColor: css('--border'),
+        textStyle: { color: css('--ink'), fontSize: 13 }, confine: true,
+        axisPointer: { type: 'line', lineStyle: { color: css('--axis') } },
+      },
+    };
+  }
+  const axisStyle = () => ({
+    axisLine: { lineStyle: { color: css('--axis') } }, axisTick: { show: false },
+    axisLabel: { color: css('--ink-2'), fontSize: 12 }, splitLine: { lineStyle: { color: css('--grid') } },
+  });
+  const AY_KISA = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  const zamanEtiketi = v => { const t = new Date(v); return t.getMonth() === 0 ? '{y|' + t.getFullYear() + '}' : AY_KISA[t.getMonth()]; };
+  const zamanEkseni = () => ({ type: 'time', ...axisStyle(), splitLine: { show: false },
+    axisLabel: { ...axisStyle().axisLabel, formatter: zamanEtiketi, rich: { y: { fontWeight: 600, color: css('--ink') } } } });
+  const legendStyle = () => ({ top: 0, left: 0, icon: 'circle', itemWidth: 10, itemHeight: 10, textStyle: { color: css('--ink-2'), fontSize: 13 } });
+  function make(id, build) {
+    const el = document.getElementById(id);
+    const c = echarts.init(el, null, { renderer: 'svg' });
+    const entry = { c, build };
+    c.setOption(build());
+    charts.push(entry);
+    return c;
+  }
+
+  // ---- 1. Şehrin nabzı
+  const rayli = d.gunluk.filter(r => r.rayli_7g != null && r.tarih >= '2021-01-07');
+  const hiz = d.gunluk.filter(r => r.hiz_7g != null && r.tarih <= '2025-01-31');
+  make('c-rayli', () => ({ ...base(),
+    xAxis: zamanEkseni(),
+    yAxis: { type: 'value', ...axisStyle(), axisLine: { show: false } },
+    tooltip: { ...base().tooltip, valueFormatter: v => nf1.format(v) + ' milyon' },
+    series: [{ type: 'line', name: 'Raylı sistem', showSymbol: false, lineStyle: { width: 2, color: css('--s1') }, itemStyle: { color: css('--s1') },
+      data: rayli.map(r => [r.tarih, r.rayli_7g]),
+      markArea: { silent: true, itemStyle: { color: css('--grid'), opacity: 0.6 }, data: [[{ xAxis: '2022-03-28' }, { xAxis: '2022-11-07' }]] } }],
+  }));
+  make('c-hiz', () => ({ ...base(),
+    xAxis: zamanEkseni(),
+    yAxis: { type: 'value', min: 45, ...axisStyle(), axisLine: { show: false } },
+    tooltip: { ...base().tooltip, valueFormatter: v => nf1.format(v) + ' km/sa' },
+    series: [{ type: 'line', name: 'Ortalama hız', showSymbol: false, lineStyle: { width: 2, color: css('--s2') }, itemStyle: { color: css('--s2') },
+      data: hiz.map(r => [r.tarih, r.hiz_7g]),
+      markArea: { silent: true, itemStyle: { color: css('--grid'), opacity: 0.6 }, data: [[{ xAxis: '2020-03-11' }, { xAxis: '2021-07-01' }]] } }],
+  }));
+  make('c-pandemi-rayli', () => ({ ...base(),
+    xAxis: { type: 'category', data: d.pandemi_rayli.map(r => r.ay), ...axisStyle(), splitLine: { show: false } },
+    yAxis: { type: 'value', max: 100, ...axisStyle(), axisLine: { show: false } },
+    tooltip: { ...base().tooltip, valueFormatter: v => v + ' (2024 = 100)' },
+    series: [{ type: 'line', name: 'Endeks', symbolSize: 6, lineStyle: { width: 2, color: css('--s1') }, itemStyle: { color: css('--s1') },
+      data: d.pandemi_rayli.map(r => r.endeks),
+      markPoint: { symbol: 'circle', symbolSize: 8, label: { position: 'bottom', color: css('--ink'), formatter: 'Tam kapanma\n{c}' },
+        data: [{ coord: ['2021-05', 29], value: 29 }] } }],
+  }));
+  make('c-pandemi-trafik', () => ({ ...base(),
+    xAxis: { type: 'category', data: d.pandemi_trafik.map(r => r.ay), ...axisStyle(), splitLine: { show: false } },
+    yAxis: { type: 'value', min: 40, ...axisStyle(), axisLine: { show: false } },
+    tooltip: { ...base().tooltip, valueFormatter: v => nf1.format(v) + ' km/sa' },
+    series: [{ type: 'line', name: 'Zirve saat hızı', symbolSize: 6, lineStyle: { width: 2, color: css('--s2') }, itemStyle: { color: css('--s2') },
+      data: d.pandemi_trafik.map(r => r.zirve_hiz),
+      markPoint: { symbol: 'circle', symbolSize: 8, label: { position: 'right', color: css('--ink'), formatter: p => 'Nisan 2020\n' + nf1.format(p.value) + ' km/sa' },
+        data: [{ coord: ['2020-04', 59.8], value: 59.8 }] } }],
+  }));
+
+  // ---- 2. Hava durumu (gruplu çubuk: 3 ölçü)
+  make('c-hava', () => ({ ...base(),
+    tooltip: { ...base().tooltip, axisPointer: { type: 'shadow' }, valueFormatter: pct },
+    legend: legendStyle(), grid: { ...base().grid, top: 36 },
+    xAxis: { type: 'category', data: d.hava.map(r => r.hava_tipi), ...axisStyle(), splitLine: { show: false } },
+    yAxis: { type: 'value', ...axisStyle(), axisLine: { show: false }, axisLabel: { ...axisStyle().axisLabel, formatter: v => v + '%' } },
+    series: [['rayli', 'Raylı sistem', '--s1'], ['arac', 'Trafikteki araç', '--s2'], ['hiz', 'Zirve saat hızı', '--s3']].map(([f, n, c]) => ({
+      type: 'bar', name: n, barMaxWidth: 26, barGap: '15%', itemStyle: { color: css(c), borderRadius: 4 },
+      data: d.hava.map(r => r[f]),
+    })),
+  }));
+  make('c-doz', () => ({ ...base(),
+    tooltip: { ...base().tooltip, axisPointer: { type: 'shadow' }, formatter: p => {
+      const r = d.yagis_doz[p[0].dataIndex]; return `${r.aralik}<br>Hız farkı: <b>${pct(r.hiz)}</b><br>${r.gun} iş günü`; } },
+    xAxis: { type: 'category', data: d.yagis_doz.map(r => r.aralik), ...axisStyle(), splitLine: { show: false } },
+    yAxis: { type: 'value', ...axisStyle(), axisLine: { show: false }, axisLabel: { ...axisStyle().axisLabel, formatter: v => v + '%' } },
+    series: [{ type: 'bar', name: 'Hız farkı', barMaxWidth: 40, itemStyle: { color: css('--s1'), borderRadius: 4 },
+      label: { show: true, position: 'bottom', color: css('--ink'), formatter: p => pct(p.value) },
+      data: d.yagis_doz.map(r => r.hiz) }],
+  }));
+
+  // ---- 3. Ramazan ve bayram
+  const saatler = d.ramazan.map(r => String(r.saat).padStart(2, '0') + ':00');
+  make('c-ramazan', () => ({ ...base(),
+    legend: legendStyle(), grid: { ...base().grid, top: 36 },
+    tooltip: { ...base().tooltip, valueFormatter: v => nf1.format(v) + ' km/sa' },
+    xAxis: { type: 'category', data: saatler, ...axisStyle(), splitLine: { show: false }, axisLabel: { ...axisStyle().axisLabel, interval: 2 } },
+    yAxis: { type: 'value', min: 40, ...axisStyle(), axisLine: { show: false } },
+    series: [
+      { type: 'line', name: 'Ramazan', symbolSize: 6, lineStyle: { width: 2, color: css('--s1') }, itemStyle: { color: css('--s1') }, data: d.ramazan.map(r => r.ramazan_hiz),
+        endLabel: { show: false } },
+      { type: 'line', name: 'Çevredeki günler', symbolSize: 6, lineStyle: { width: 2, color: css('--other') }, itemStyle: { color: css('--other') }, data: d.ramazan.map(r => r.normal_hiz) },
+    ],
+  }));
+  make('c-ramazan-arac', () => ({ ...base(),
+    tooltip: { ...base().tooltip, axisPointer: { type: 'shadow' }, valueFormatter: pct },
+    xAxis: { type: 'category', data: saatler, ...axisStyle(), splitLine: { show: false }, axisLabel: { ...axisStyle().axisLabel, interval: 2 } },
+    yAxis: { type: 'value', ...axisStyle(), axisLine: { show: false }, axisLabel: { ...axisStyle().axisLabel, formatter: v => v + '%' } },
+    series: [{ type: 'bar', name: 'Araç farkı', barMaxWidth: 16,
+      itemStyle: { borderRadius: 3, color: p => p.dataIndex === 20 ? css('--s1') : css('--other') },
+      label: { show: true, position: 'bottom', color: css('--ink'), formatter: p => p.dataIndex === 20 ? 'İftar: ' + pct(p.value) : '' },
+      data: d.ramazan.map(r => r.arac_fark) }],
+  }));
+  const tipSira = ['İş günü', 'Hafta sonu', 'Diğer resmi tatil', 'Dini bayram'];
+  const gunTipi = tipSira.map(t => d.gun_tipi.find(r => r.tip === t));
+  make('c-guntipi', () => ({ ...base(),
+    tooltip: { ...base().tooltip, axisPointer: { type: 'shadow' }, valueFormatter: v => nf1.format(v) + ' milyon' },
+    xAxis: { type: 'category', data: tipSira, ...axisStyle(), splitLine: { show: false } },
+    yAxis: { type: 'value', ...axisStyle(), axisLine: { show: false } },
+    series: [{ type: 'bar', name: 'Raylı sistem', barMaxWidth: 44, itemStyle: { color: css('--s1'), borderRadius: 4 },
+      label: { show: true, position: 'top', color: css('--ink'), formatter: p => nf1.format(p.value) },
+      data: gunTipi.map(r => r.rayli) }],
+  }));
+  make('c-guntipi-hiz', () => ({ ...base(),
+    tooltip: { ...base().tooltip, axisPointer: { type: 'shadow' }, valueFormatter: v => nf1.format(v) + ' km/sa' },
+    xAxis: { type: 'category', data: tipSira, ...axisStyle(), splitLine: { show: false } },
+    yAxis: { type: 'value', min: 40, ...axisStyle(), axisLine: { show: false } },
+    series: [{ type: 'bar', name: 'Ortalama hız', barMaxWidth: 44, itemStyle: { color: css('--s2'), borderRadius: 4 },
+      label: { show: true, position: 'top', color: css('--ink'), formatter: p => nf1.format(p.value) },
+      data: gunTipi.map(r => r.hiz) }],
+  }));
+
+  // ---- 4. Isı haritası
+  const gunler = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+  const tumSaat = [...Array(24).keys()].map(h => String(h).padStart(2, '0'));
+  const isiMin = Math.min(...d.isi.map(r => r.v)), isiMax = Math.max(...d.isi.map(r => r.v));
+  make('c-isi', () => ({ ...base(),
+    grid: { left: 8, right: 8, top: 8, bottom: 52, containLabel: true },
+    tooltip: { ...base().tooltip, trigger: 'item', formatter: p => `${gunler[p.value[1]]} ${tumSaat[p.value[0]]}:00<br>Ortalama hız: <b>${nf1.format(p.value[2])} km/sa</b>` },
+    xAxis: { type: 'category', data: tumSaat, ...axisStyle(), splitLine: { show: false }, axisLine: { show: false } },
+    yAxis: { type: 'category', data: gunler, inverse: true, ...axisStyle(), splitLine: { show: false }, axisLine: { show: false } },
+    visualMap: { min: isiMin, max: isiMax, inverse: false, calculable: false, orient: 'horizontal', left: 'center', bottom: 0, itemWidth: 12, itemHeight: 160,
+      text: ['Hızlı', 'Yavaş'], textStyle: { color: css('--ink-2') }, inRange: { color: [css('--seq-hi'), css('--seq-lo')] } },
+    series: [{ type: 'heatmap', itemStyle: { borderColor: css('--surface'), borderWidth: 2, borderRadius: 3 },
+      emphasis: { itemStyle: { borderColor: css('--ink'), borderWidth: 1 } },
+      data: d.isi.map(r => [r.s, r.g - 1, r.v]) }],
+  }));
+
+  // ---- 5. Hatlar
+  const hatlar = [...d.hatlar].reverse();
+  make('c-hatlar', () => ({ ...base(),
+    legend: legendStyle(), grid: { ...base().grid, top: 36 },
+    tooltip: { ...base().tooltip, axisPointer: { type: 'shadow' }, formatter: p => {
+      const r = hatlar[p[0].dataIndex];
+      const deg = r.y2023 ? pct(100 * (r.y2025 / r.y2023 - 1)) : '2023 verisi kaynakta yok';
+      return `<b>${r.hat}</b> · ${r.tur}<br>2023: ${r.y2023 == null ? '—' : nf1.format(r.y2023)} milyon<br>2025: ${nf1.format(r.y2025)} milyon<br>Değişim: ${deg}`; } },
+    xAxis: { type: 'value', ...axisStyle(), axisLine: { show: false } },
+    yAxis: { type: 'category', data: hatlar.map(r => r.hat), ...axisStyle(), splitLine: { show: false } },
+    series: [
+      { type: 'bar', name: '2023', barMaxWidth: 10, barGap: '20%', itemStyle: { color: css('--other'), borderRadius: [0, 4, 4, 0] }, data: hatlar.map(r => r.y2023) },
+      { type: 'bar', name: '2025', barMaxWidth: 10, itemStyle: { color: css('--s1'), borderRadius: [0, 4, 4, 0] }, data: hatlar.map(r => r.y2025) },
+    ],
+  }));
+
+  // ---- 6. Yaş grupları (ordinal: tek renk, açıktan koyuya)
+  const yaslar = ['0-19', '20-30', '30-60', '60+'];
+  const turler = ['Metro', 'Marmaray / Banliyö', 'Tramvay', 'Füniküler', 'Teleferik', 'Tünel'];
+  const yasRenk = () => {
+    const dark = css('color-scheme') === 'dark';
+    return dark ? ['#84b9f3', '#519ced', '#2370cd', '#1757ac'] : ['#84b9f3', '#338ced', '#1b64be', '#0e3d7e'];
+  };
+  make('c-yas', () => ({ ...base(),
+    legend: legendStyle(), grid: { ...base().grid, top: 36 },
+    tooltip: { ...base().tooltip, axisPointer: { type: 'shadow' }, valueFormatter: v => nf1.format(v) + '%' },
+    xAxis: { type: 'value', max: 100, ...axisStyle(), axisLine: { show: false }, axisLabel: { ...axisStyle().axisLabel, formatter: v => v + '%' } },
+    yAxis: { type: 'category', data: [...turler].reverse(), ...axisStyle(), splitLine: { show: false } },
+    series: yaslar.map((y, i) => ({
+      type: 'bar', name: y, stack: 'pay', barMaxWidth: 22,
+      itemStyle: { color: yasRenk()[i], borderColor: css('--surface'), borderWidth: 1 },
+      label: { show: y === '60+', position: 'insideRight', color: '#ffffff', formatter: p => nf.format(Math.round(p.value)) + '%' },
+      data: [...turler].reverse().map(t => (d.yas_sistem.find(r => r.tur === t && r.yas === y) || {}).pay ?? null),
+    })),
+  }));
+  const aylar = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  make('c-okul', () => ({ ...base(),
+    tooltip: { ...base().tooltip, valueFormatter: v => nf1.format(v) + '%' },
+    xAxis: { type: 'category', data: aylar, ...axisStyle(), splitLine: { show: false } },
+    yAxis: { type: 'value', min: 6, ...axisStyle(), axisLine: { show: false }, axisLabel: { ...axisStyle().axisLabel, formatter: v => v + '%' } },
+    series: [{ type: 'line', name: '0-19 yaş payı', symbolSize: 8, lineStyle: { width: 2, color: css('--s1') }, itemStyle: { color: css('--s1') },
+      markArea: { silent: true, itemStyle: { color: css('--grid'), opacity: 0.6 },
+        label: { color: css('--ink-2'), position: 'insideTop' }, data: [[{ xAxis: 'Haz', name: 'Yaz tatili' }, { xAxis: 'Ağu' }]] },
+      data: d.yas_okul.map(r => r.genc) }],
+  }));
+
+  // ---- Tablo görünümleri (erişilebilirlik)
+  function tablo(afterId, head, body) {
+    const html = `<details class="table-view"><summary>Tablo olarak göster</summary><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;
+    document.getElementById(afterId).insertAdjacentHTML('afterend', html);
+  }
+  tablo('c-hava', ['Hava tipi', 'İş günü', 'Raylı', 'Araç', 'Zirve hızı'], d.hava.map(r => [r.hava_tipi, r.gun, pct(r.rayli), pct(r.arac), pct(r.hiz)]));
+  tablo('c-ramazan-arac', ['Saat', 'Ramazan hızı', 'Çevre günler', 'Araç farkı'], d.ramazan.map(r => [saatler[r.saat], nf1.format(r.ramazan_hiz), nf1.format(r.normal_hiz), pct(r.arac_fark)]));
+  tablo('c-hatlar', ['Hat', 'Tür', '2023 (milyon)', '2025 (milyon)'], d.hatlar.map(r => [r.hat, r.tur, r.y2023 == null ? '—' : nf1.format(r.y2023), nf1.format(r.y2025)]));
+  tablo('c-yas', ['Sistem', ...yaslar], turler.map(t => [t, ...yaslar.map(y => nf1.format((d.yas_sistem.find(r => r.tur === t && r.yas === y) || {}).pay ?? 0) + '%')]));
+
+  // ---- Harita
+  const map = L.map('map', { scrollWheelZoom: false }).setView([41.03, 28.98], 10);
+  let tiles;
+  function setTiles() {
+    if (tiles) map.removeLayer(tiles);
+    const dark = css('color-scheme') === 'dark';
+    tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları', maxZoom: 18 }).addTo(map);
+    // Karanlık modda altlığı soluklaştır ve koyulaştır (OSM'in karanlık katmanı yok)
+    map.getPane('tilePane').style.filter = dark ? 'invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) grayscale(0.6)' : 'grayscale(0.85) opacity(0.75)';
+  }
+  setTiles();
+
+  const turRenk = t => t === 'Metro' ? css('--s1') : t === 'Marmaray / Banliyö' ? css('--s2') : t === 'Tramvay' ? css('--s3') : css('--other');
+  const istasyonKatmani = L.layerGroup(d.istasyonlar.map(s => L.circleMarker([s.lat, s.lon], {
+      radius: Math.max(3, Math.sqrt(s.gunluk) / 18), color: css('--surface'), weight: 1.5, fillColor: turRenk(s.tur), fillOpacity: 0.85 })
+    .bindTooltip(`<b>${s.ad}</b> · ${s.hat}<br>${s.ilce || ''}<br>${nf.format(s.gunluk)} yolculuk/gün`)));
+
+  const hMin = 15, hMax = 60;
+  function hizRenk(v) {
+    // Tek renk sıralı skala: yavaş = koyu
+    const t = Math.max(0, Math.min(1, (v - hMin) / (hMax - hMin)));
+    const a = echarts.color.parse(css('--seq-hi')), b = echarts.color.parse(css('--seq-lo'));
+    return `rgb(${a.slice(0, 3).map((x, i) => Math.round(x + (b[i] - x) * t)).join(',')})`;
+  }
+  const trafikKatmani = L.layerGroup(d.bolgeler.map(b => L.circleMarker([b.lat, b.lon], {
+      radius: 5, stroke: false, fillColor: hizRenk(b.hiz), fillOpacity: 0.9 })
+    .bindTooltip(`${b.ilce ? '<b>' + b.ilce + '</b> çevresi<br>' : ''}Zirve saat hızı: <b>${nf1.format(b.hiz)} km/sa</b>`)));
+
+  const legendEl = document.getElementById('map-legend');
+  let aktifKatman = 'istasyon';
+  function katmanGoster(ad) {
+    aktifKatman = ad;
+    map.removeLayer(istasyonKatmani); map.removeLayer(trafikKatmani);
+    (ad === 'istasyon' ? istasyonKatmani : trafikKatmani).addTo(map);
+    document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.layer === ad));
+    legendEl.innerHTML = ad === 'istasyon'
+      ? ['Metro', 'Marmaray / Banliyö', 'Tramvay', 'Diğer'].map(t => `<span><i style="background:${turRenk(t)}"></i>${t}</span>`).join('') + '<span>Daire büyüklüğü = günlük yolculuk</span>'
+      : `<span>Yavaş (${hMin} km/sa)<span class="ramp" style="background:linear-gradient(90deg, ${hizRenk(hMin)}, ${hizRenk(hMax)})"></span>Hızlı (${hMax}+ km/sa)</span><span>Hafta içi 07-09 ve 17-19, 2024</span>`;
+  }
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => katmanGoster(b.dataset.layer)));
+  katmanGoster('istasyon');
+
+  // ---- Boyut ve tema değişiklikleri
+  window.addEventListener('resize', () => charts.forEach(e => e.c.resize()));
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  mq.addEventListener('change', () => {
+    charts.forEach(e => e.c.setOption(e.build(), true));
+    setTiles();
+    istasyonKatmani.eachLayer(l => l.setStyle({ color: css('--surface') }));
+    katmanGoster(aktifKatman);
+  });
+})();
+</script>
+</body>
+</html>

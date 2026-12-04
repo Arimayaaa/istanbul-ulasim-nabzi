@@ -3,7 +3,7 @@
 İBB Açık Veri Portalı'ndaki **raylı sistem yolcu verisi** ile **saatlik trafik yoğunluğu verisini**
 hava durumu ve resmi tatillerle birleştiren uçtan uca bir büyük veri ve analiz projesi.
 
-> 🚧 Proje geliştirme aşamasındadır.
+**🌐 Canlı dashboard: [arimayaaa.github.io/istanbul-ulasim-nabzi](https://arimayaaa.github.io/istanbul-ulasim-nabzi/)**
 
 ## Cevaplanacak sorular
 
@@ -24,7 +24,7 @@ Ayrıntılar, yöntem ve kısıtlar: [docs/analiz_bulgulari.md](docs/analiz_bulg
 | 🦠 | Trafik pandemi şokundan **2-3 ayda** toparlandı, raylı sistem ise **~1,5 yılda**. |
 | 🌙 | Ramazan'da iftar saatinde (20:00) trafikteki araç sayısı **%23 azalıyor**. |
 | 🎉 | Dini bayramlarda trafik **%38 azalıyor**, ortalama hız %14 artıyor. |
-| 🚇 | Aynı hatlar karşılaştırıldığında 2023 → 2025: Marmaray **%+13**, metro %+4, tramvay %-4. Bakırköy uzatmasıyla M3 **%+104**. |
+| 🚇 | Aynı hatlar karşılaştırıldığında 2023 → 2025: Marmaray %+6, metro %+4, tramvay %-4. Bakırköy uzatmasıyla M3 **%+104**. |
 | 🚗 | Haftanın en sıkışık saati **Çarşamba 18:00**; en yavaş bölgeler Bağcılar çevresinde (zirvede 15-16 km/sa). |
 
 ## Veri setleri
@@ -55,7 +55,7 @@ Zenginleştirme ([`scripts/enrich.py`](scripts/enrich.py)):
 Yerel Parquet deposu (~10 kat daha küçük)
    │  dbt + DuckDB: temizlik, modelleme, veri testleri
    ▼
-Analiz ve Evidence ile canlı web dashboard
+scripts/build_dashboard.py → site/ (ECharts + Leaflet) → GitHub Pages
 ```
 
 ### İndirme sırasında karşılaşılan sorunlar ve çözümler
@@ -100,7 +100,8 @@ staging (view, ham Parquet üzerinde)        marts (tablo)
 | **Yaş grubunda yazım hatası** | Hem `Unknown` hem `Unkown` | `Bilinmiyor` olarak birleştirilir |
 | **Gerçek dışı trafik hızları** | En yüksek ortalama hız 243 km/sa | 1-200 km/sa dışındaki ölçümler özetlere alınmaz |
 | **Trafikteki "araç sayısı" bir örneklem ve Şubat 2024'te genişlemiş** | Araç sayısı bir ayda %60 arttı; ölçülen bölge sayısı sabitken bölge başına araç ~70'ten ~120'ye çıktı | Yıllar arası karşılaştırmada hız kullanılır; araç sayısı yalnızca aynı ay içinde karşılaştırılır |
-| **2022-2023 dosyalarında M8, M9 ve F4 hatları yok** | M8 2023'te açıldığı halde veride 2024'te başlıyor | Büyüme analizleri yalnızca iki yılda da verisi olan hatlarla yapılır; aksi halde metro büyümesi %4 yerine %13 görünüyordu |
+| **2022-2023 dosyalarında M8, M9, M11 ve F4 hatları yok** | M8 2023'te açıldığı halde veride 2024'te başlıyor | Büyüme analizleri yalnızca iki yılda da verisi olan hatlarla yapılır; aksi halde metro büyümesi %4 yerine %13 görünüyordu |
+| **"TCDD" adı altında üç ayrı hat birleştirilmiş** | Haritada havalimanı istasyonları "Marmaray" olarak göründü | Hat adına göre B1 Marmaray, M11 Havalimanı metrosu ve Sirkeci-Kazlıçeşme olarak ayrıldı; Marmaray büyümesi %13 değil %6 çıktı |
 | **Trafik verisinde 1.913 eksik saat** (%4) | Saat serisini tamamlayan test (uyarı) | Raporlanır; en çok Ocak ve Aralık 2024'te |
 
 ## Çalıştırma
@@ -115,4 +116,5 @@ python -m venv .venv
 copy .env.example .env                            # IUN_DATA_DIR'i kendi klasörüne göre düzenle
 .venv\Scripts\dotenv run -- .venv\Scripts\dbt build   # modelleri kur ve testleri çalıştır
 .venv\Scripts\python scripts/run_analyses.py     # analiz sorgularını çalıştır
+.venv\Scripts\python scripts/build_dashboard.py   # dashboard verisini üret (site/data/dashboard.json)
 ```

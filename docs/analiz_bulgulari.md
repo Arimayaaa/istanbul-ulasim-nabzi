@@ -12,9 +12,9 @@ Veri: İBB raylı sistem (2021-2025), İBB saatlik trafik yoğunluğu (2020-01 �
 3. **İftar saatinde (20:00) trafikteki araç sayısı %23 azalıyor**, şehir neredeyse gece trafiği hızında akıyor.
 4. **Dini bayramlarda trafik %38 azalıyor, hız %14 artıyor.** 2024'teki 9 günlük Kurban Bayramı tatilinde
    raylı sistem kullanımı günde 3,4 milyondan ~2,0 milyona düştü.
-5. **Aynı hatlar karşılaştırıldığında Marmaray 2023'ten 2025'e %13, metro %4 büyüdü; tramvay %4 küçüldü.**
-   En hızlı büyüyen hat, Bakırköy uzatmasıyla M3 (%104). Kaynak dosyalarda 2022-2023 için M8, M9 ve F4 hatlarının
-   hiç olmadığı fark edildi; karşılaştırma bu yüzden ortak hatlarla yapıldı.
+5. **Aynı hatlar karşılaştırıldığında 2023'ten 2025'e Marmaray %6, metro %4 büyüdü; tramvay %4 küçüldü.**
+   En hızlı büyüyen hat, Bakırköy uzatmasıyla M3 (%104). Kaynakta 2022-2023 için M8, M9, M11 ve F4 hatlarının
+   olmadığı, ayrıca "TCDD" adı altında üç farklı hattın birleştirildiği fark edildi; karşılaştırma ortak hatlarla yapıldı.
 6. **Haftanın en sıkışık saati Çarşamba 18:00** (ortalama 43 km/sa). En yavaş bölgeler Bağcılar çevresinde
    (zirve saatte 15-16 km/sa).
 
@@ -121,15 +121,19 @@ ve bayramdan sonraki 30 günle karşılaştırıldı (2021-2024):
 
 2023 ile 2025 karşılaştırıldı. 2022 bilinçli olarak alınmadı, çünkü 2022'de çift sayım sorunu var.
 
-> ⚠️ **Kapsam sorunu:** M8 (2023'te açıldı), M9 (2021'de açıldı) ve F4 hatları **2022-2023 kaynak dosyalarında
-> hiç yok**, 2024'ten itibaren var. Bu düzeltilmeden bakılırsa metro "%13 büyümüş" görünüyor; oysa bu büyümenin
-> yaklaşık üçte ikisi yalnızca bu hatların veriye girmesinden geliyor. Bu yüzden aşağıdaki tablo, **iki yılda da
-> verisi olan hatlarla** hazırlandı.
+> ⚠️ **Kapsam sorunları:**
+> - M8 (2023'te açıldı), M9 (2021'de açıldı), M11 (2023'te açıldı) ve F4 hatları **2022-2023 kaynak dosyalarında
+>   hiç yok**, 2024'ten itibaren var.
+> - Kaynak, TCDD'nin işlettiği üç ayrı hattı tek bir "TCDD" adıyla veriyor: Marmaray (B1), M11 Havalimanı metrosu ve
+>   Sirkeci-Kazlıçeşme hattı. Hat adlarına göre ayrıldı.
+>
+> Bu düzeltmeler yapılmadan bakılırsa metro ve Marmaray "%13 büyümüş" görünüyor; oysa bu büyümenin çoğu yalnızca
+> yeni hatların veriye girmesinden geliyor. Bu yüzden aşağıdaki tablo, **iki yılda da verisi olan hatlarla** hazırlandı.
 
 | Sistem (ortak hatlar) | 2023 (milyon) | 2025 (milyon) | Değişim |
 |---|---:|---:|---:|
 | Metro | 593,4 | 619,0 | %+4,3 |
-| Marmaray / Banliyö | 209,6 | 237,6 | **%+13,4** |
+| Marmaray / Banliyö | 209,6 | 221,5 | %+5,7 |
 | Tramvay | 214,7 | 206,6 | %-3,8 |
 
 **Öne çıkan hatlar:**
@@ -137,8 +141,8 @@ ve bayramdan sonraki 30 günle karşılaştırıldı (2021-2024):
   - **M3** +%104: 2024'te Bakırköy'e uzatıldı.
   - **T5** +%71.
   - **M5** +%21: Sultanbeyli yönüne uzatıldı.
-- **2025 hacmi:** **M8** Dudullu-Bostancı ve **M9** Ataköy-İkitelli 2025'te yılda ~26'şar milyon yolculuk taşıyor.
-  2023 verileri olmadığı için büyümeleri hesaplanamıyor.
+- **2025 hacmi:** **M8** Dudullu-Bostancı ve **M9** Ataköy-İkitelli 2025'te yılda ~26'şar milyon, **M11** Havalimanı
+  metrosu ~12 milyon yolculuk taşıyor. 2023 verileri olmadığı için büyümeleri hesaplanamıyor.
 - **Küçülenler:** **M1** %-13 ve **T1** %-9. Yeni hatlar yolcuyu dağıtıyor olabilir; bu bir varsayım, veriyle kanıtlanmadı.
 
 **En yoğun istasyonlar** (2025, günlük ortalama yolculuk):
@@ -187,7 +191,7 @@ Yaş bilgisi yalnızca kişiselleştirilmiş İstanbulkart'larda var. "Bilinmiyo
 
 - **Raylı sistem 2022:** 28.03 – 07.11.2022 arasında yolculuk sayıları kaynakta iki kez sayılmış. Şehir toplamında
   tekil yolcu sayısından tahmin edilerek düzeltildi; istasyon düzeyindeki analizlerde 2022 kullanılmadı.
-- **Raylı sistem kapsamı:** 2022-2023 kaynak dosyalarında M8, M9 ve F4 hatları yok. Bu yüzden 2022-2023 şehir toplamları
+- **Raylı sistem kapsamı:** 2022-2023 kaynak dosyalarında M8, M9, M11 ve F4 hatları yok. Bu yüzden 2022-2023 şehir toplamları
   biraz düşük görünüyor; hat karşılaştırmaları ortak hatlarla yapıldı.
 - **Trafik araç sayısı örneklemdir:** Örneklem Şubat 2024'te genişledi. Yıllar arası karşılaştırmada hız kullanıldı.
 - **Trafik verisinde 1.913 saat (%4) eksik.** Etkilenen günler günlük ortalamalara katılmadı.
