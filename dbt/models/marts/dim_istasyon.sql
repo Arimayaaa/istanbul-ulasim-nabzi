@@ -2,7 +2,8 @@
 -- kullanılan alınır; koordinat olarak geçerli değerlerin medyanı.
 select
     istasyon_kodu,
-    arg_max(istasyon_adi, tarih)                        as istasyon_adi,
+    coalesce(arg_max(istasyon_adi, tarih) filter (where istasyon_adi is not null),
+             arg_max(hat_adi, tarih))                   as istasyon_adi,  -- Tünel'de ad yok
     arg_max(hat_kodu, tarih)                            as hat_kodu,
     arg_max(hat_adi, tarih)                             as hat_adi,
     case
