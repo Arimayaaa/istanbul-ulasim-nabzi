@@ -118,3 +118,7 @@ copy .env.example .env                            # IUN_DATA_DIR'i kendi klasör
 .venv\Scripts\python scripts/run_analyses.py     # analiz sorgularını çalıştır
 .venv\Scripts\python scripts/build_dashboard.py   # dashboard verisini üret (site/data/dashboard.json)
 ```
+
+## Geliştiren
+
+Eylül Arı · [github.com/Arimayaaa](https://github.com/Arimayaaa)
