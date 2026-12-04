@@ -1,0 +1,19 @@
+# Veri (GitHub Release'de veya yerel veri klasöründe tutulur)
+data/
+*.csv
+*.parquet
+*.part
+
+# Gizli bilgiler
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Editör / işletim sistemi
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
