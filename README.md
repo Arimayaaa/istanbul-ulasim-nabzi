@@ -1,42 +1,70 @@
-# 🚇 İstanbul'un Nabzı – Toplu Taşıma Analizi
+# 🚇 İstanbul'un Nabzı – Raylı Sistem ve Trafik Analizi
 
-İBB'nin İstanbulkart kaynaklı **saatlik toplu taşıma verisi** (Ocak 2020 – Ekim 2024, 58 ay, ~65 GB)
-üzerinde uçtan uca bir büyük veri ve analiz projesi.
+İBB Açık Veri Portalı'ndaki **raylı sistem yolcu verisi** ile **saatlik trafik yoğunluğu verisini**
+hava durumu ve resmi tatillerle birleştiren uçtan uca bir büyük veri ve analiz projesi.
 
 > 🚧 Proje geliştirme aşamasındadır.
 
 ## Cevaplanacak sorular
 
-- Pandemi toplu taşımayı ne kadar etkiledi ve toparlanma ne kadar sürdü?
-- Yağmur ve kar toplu taşıma kullanımını nasıl değiştiriyor?
-- Bayramlar, Ramazan ve okul tatilleri şehrin hareketini nasıl etkiliyor?
-- Hangi ulaşım türü, hat ve ilçe büyüyor ya da küçülüyor?
-- Gelecek haftanın yolcu sayısı tahmin edilebilir mi?
+- Yağmurlu ve karlı günlerde insanlar metroya mı kayıyor, trafik ne kadar yavaşlıyor?
+- Pandemi sonrası trafik ve raylı sistem kullanımı nasıl değişti?
+- Hangi istasyonlar ve ilçeler büyüyor, hangileri küçülüyor?
+- Hangi yaş grubu raylı sistemi ne kadar kullanıyor?
+- Bayramlarda ve tatillerde şehir nasıl boşalıyor?
+- Trafiğin en sıkışık olduğu saatler ve bölgeler hangileri?
+
+## Veri setleri
+
+| Veri seti | Kapsam | Ayrıntı | Boyut |
+|---|---|---|---|
+| [Raylı sistemler istasyon bazlı yolcu sayıları](https://data.ibb.gov.tr/dataset/rayli-sistemler-istasyon-bazli-yolcu-ve-yolculuk-sayilari) | 2021-2025 | Günlük, istasyon ve turnike bazında | ~0,2 GB |
+| [Yaş grubuna göre raylı sistem yolcuları](https://data.ibb.gov.tr/dataset/yas-grubuna-gore-rayli-sistemler-istasyon-bazli-yolcu-ve-yolculuk-sayilari) | 2022-2025 | Günlük, istasyon ve yaş grubu bazında | ~0,25 GB |
+| [Saatlik trafik yoğunluğu](https://data.ibb.gov.tr/dataset/hourly-traffic-density-data-set) | 2020-01 – 2025-01 | Saatlik, geohash bölgesi bazında hız ve araç sayısı | ~7 GB, ~100 milyon satır |
+
+Kaynak: İBB Açık Veri Portalı (İBB Açık Veri Lisansı).
+
+Zenginleştirme ([`scripts/enrich.py`](scripts/enrich.py)):
+
+| Veri | Kaynak | Ayrıntı |
+|---|---|---|
+| Saatlik hava durumu | [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) | 2020-2025, sıcaklık, yağış, kar, rüzgâr (52.608 saat) |
+| Resmi tatiller | Python [`holidays`](https://pypi.org/project/holidays/) paketi | Dini bayramlar dahil 83 gün |
+
+**Toplam: ~104 milyon satır.** CSV'de ~7,4 GB olan veri Parquet'te ~0,7 GB yer kaplıyor.
 
 ## Veri hattı
 
 ```
-İBB Açık Veri (58 × ~1,5 GB CSV)
-   │  GitHub Actions: bulutta indir → DuckDB ile Parquet'e çevir → bütünlük kontrolü
+İBB Açık Veri (71 CSV dosyası, ~7,4 GB)
+   │  scripts/ingest.py: indir → boyut kontrolü → DuckDB ile Parquet'e çevir → manifest
    ▼
-GitHub Release "raw-data" (aylık Parquet dosyaları)
+Yerel Parquet deposu (~10 kat daha küçük)
    │  dbt + DuckDB: temizlik, modelleme, veri testleri
    ▼
 Analiz ve Evidence ile canlı web dashboard
 ```
 
-### Neden bulutta indirme?
-İBB sunucusu her bağlantıyı yaklaşık 95 saniyede kesiyor ve kaldığı yerden devam etmeyi
-(HTTP Range) desteklemiyor. Ev bağlantısıyla bu sürede en fazla ~420 MB iniyor, oysa aylık
-dosyalar 1-1,7 GB. İndirme bu yüzden GitHub Actions üzerinde, ay başına ayrı bir iş olarak
-çalışır ([`ingest.yml`](.github/workflows/ingest.yml)). Her iş:
+### İndirme sırasında karşılaşılan sorunlar ve çözümler
 
-1. CSV'yi akış halinde indirir ve boyutunu sunucunun bildirdiği değerle karşılaştırır.
-2. DuckDB ile sıkıştırılmış Parquet'e çevirir (ham veri değiştirilmez, tüm kolonlar metin).
-3. Satır sayısını ve kolonları bir manifest dosyasına yazar.
-4. Parquet'i ve manifest'i Release'e yükler. Zaten yüklenmiş aylar atlanır.
+- **Sunucu bağlantıları ~95 saniyede kesiyor ve yarım kalan indirmeye devam etmeyi (HTTP Range) desteklemiyor.**
+  Her dosya tek seferde indirilir. Gelen bayt sayısı sunucunun bildirdiği `Content-Length` ile
+  karşılaştırılır; eksikse dosya baştan yeniden indirilir.
+- **İBB yurt dışından gelen bağlantıları engelliyor.** İndirmeyi GitHub Actions üzerinde çalıştırmak
+  denendi, ancak bağlantı hiç kurulamadı (`ConnectTimeout`). Bu yüzden indirme yerelde çalışır.
+- **Portal meta verisi güvenilir değil.** Dosya boyutları ve bazı dosya adları hatalı. Dönem, Türkçe
+  kaynak adından ("Ocak 2020 ...") okunur ve her dosyanın gerçek satır sayısı `manifest.jsonl` dosyasına yazılır.
+- **Dosyalar farklı karakter kodlamalarıyla kaydedilmiş.** 2022-2023 raylı sistem dosyaları UTF-8 değil,
+  Windows-1254 ile kaydedilmiş ("Beyoğlu" içindeki "ğ" tek bayt). Script kodlamayı tespit edip UTF-8'e çevirir
+  ve kullanılan kodlamayı manifest'e yazar. Bu yıllarda kolon sırası da farklı ve turnike kolonu yok.
+- **Ham veri değiştirilmez.** Tüm kolonlar metin olarak saklanır; tip dönüşümleri dbt'de yapılır (ELT).
 
-## Veri seti
+## Çalıştırma
 
-[İBB Açık Veri Portalı – Hourly Public Transport Data Set](https://data.ibb.gov.tr/en/dataset/hourly-public-transport-data-set)
-(İBB Açık Veri Lisansı)
+```bash
+python -m venv .venv
+.venv\Scripts\pip install -r requirements-ingest.txt
+.venv\Scripts\python scripts/ingest.py --list     # dosyaları listele
+.venv\Scripts\python scripts/ingest.py --all      # hepsini indir (kaldığı yerden devam eder)
+.venv\Scripts\python scripts/enrich.py            # hava durumu ve tatiller
+```
